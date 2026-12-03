@@ -5,18 +5,31 @@ using UnityEngine.InputSystem;
 
 public class PlayerMovementScript : NetworkBehaviour
 {
-    [Header("Movement Settings")]
+    [Header("Settings")]
     [SerializeField] private float walkSpeed = 5f;
     [SerializeField] private float gravity = 9.81f;
-
+    [SerializeField] private float jumpVelocity = 18f;
+    [SerializeField] private float aimRange = 500f;
     [Header("References")]
     [SerializeField] private Transform cameraTransform;
     [SerializeField] private PlayerInput playerInput;
+    [SerializeField] private Transform playerReticle; // client-side decal
+    [SerializeField] private LayerMask groundMask;
 
     private CharacterController characterController;
     private Vector2 movementInput;
-    private Vector3 playerVelocity;
+    private float verticalVelocity;
     private Vector3 moveDirection;
+    private Vector3 aimPoint;
+
+    private float fireBuffer = 0.2f;
+    private float fireBufferTimer = 0f;
+    private float coyoteTime = 0.2f;
+    private float coyoteTimer = 0f;
+    private float jumpBuffer = 0.2f;
+    private float jumpBufferTimer = 0f;
+
+    private bool canPlay = false;
 
     private void Awake()
     {
@@ -29,11 +42,14 @@ public class PlayerMovementScript : NetworkBehaviour
         characterController.enabled = IsOwner;
         playerInput.enabled = IsOwner;
         enabled = IsOwner; // stops Update() on remote copies
+
+        // In OnNetworkSpawn:
+        playerReticle.gameObject.SetActive(IsOwner);
     }
 
     private static readonly Vector3[] spawnCenters =
 {
-    new(0f, 0f, 50f), new(0f, 0f, -50f), new(50f, 0f, 0f), new(-50f, 0f, 0f)
+    new(0f, 50f, 50f), new(0f, 50f, -50f), new(50f, 50f, 0f), new(-50f, 50f, 0f)
 };
 
     [Rpc(SendTo.Owner)]
@@ -46,16 +62,71 @@ public class PlayerMovementScript : NetworkBehaviour
         transform.position = pos;
         GetComponent<NetworkTransform>().Teleport(pos, transform.rotation, transform.localScale);
         characterController.enabled = true;
+
+        verticalVelocity = 0f;
+        canPlay = true;
     }
 
     private void Update()
     {
-        playerVelocity = characterController.velocity;
+        if (!IsOwner || !canPlay) return;
+
         CalculateMoveDirection();
-        playerVelocity.x = moveDirection.x * walkSpeed;
-        playerVelocity.z = moveDirection.z * walkSpeed;
-        if (!characterController.isGrounded) playerVelocity.y -= gravity * Time.deltaTime;
-        characterController.Move(playerVelocity * Time.deltaTime);
+
+        if (characterController.isGrounded)
+        {
+            coyoteTimer = coyoteTime;
+            if (verticalVelocity < 0f) verticalVelocity = -2f; // keeps the controller pressed into the floor
+        }
+        else
+        {
+            coyoteTimer -= Time.deltaTime;
+            verticalVelocity -= gravity * Time.deltaTime;
+        }
+
+        jumpBufferTimer -= Time.deltaTime;
+
+        if (jumpBufferTimer > 0f && coyoteTimer > 0f)
+        {
+            verticalVelocity = jumpVelocity;
+            jumpBufferTimer = 0f;
+            coyoteTimer = 0f;
+        }
+
+        Vector3 velocity = new Vector3(moveDirection.x * walkSpeed, verticalVelocity, moveDirection.z * walkSpeed);
+        characterController.Move(velocity * Time.deltaTime);
+
+        // Bonking a ceiling should stop the upward motion
+        if ((characterController.collisionFlags & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
+            verticalVelocity = 0f;
+
+        // In Update (already owner-gated):
+        if (Physics.Raycast(cameraTransform.position, cameraTransform.forward, out var hit, aimRange, groundMask))
+        {
+            aimPoint = hit.point;
+        }
+        else
+        {
+            Vector3 end = cameraTransform.position + cameraTransform.forward * aimRange;
+
+            Vector3 top = new Vector3(end.x, aimRange, end.z);
+            aimPoint = Physics.Raycast(top, Vector3.down, out var down, aimRange * 2f, groundMask)
+                ? down.point
+                : new Vector3(end.x, 0f, end.z);
+        }
+
+        playerReticle.position = aimPoint;
+        if (StrikeController.Local != null) StrikeController.Local.SetAim(aimPoint);
+
+        if (fireBufferTimer > 0f && StrikeController.Local != null)
+        {
+            StrikeController.Local.TryFire();
+            fireBufferTimer = 0f;
+        }
+        else
+        {
+            fireBufferTimer -= Time.deltaTime;
+        }
     }
 
     private void CalculateMoveDirection()
@@ -76,5 +147,22 @@ public class PlayerMovementScript : NetworkBehaviour
     public void OnMove(InputAction.CallbackContext context)
     {
         movementInput = context.ReadValue<Vector2>();
+    }
+
+    // Hook the Fire action's Unity Event to this:
+    public void OnFire(InputAction.CallbackContext ctx)
+    {
+        if (ctx.performed && canPlay)
+        {
+            fireBufferTimer = fireBuffer;
+        }
+    }
+
+    public void OnJump(InputAction.CallbackContext ctx)
+    {
+        if (ctx.performed)
+        {
+            jumpBufferTimer = jumpBuffer;
+        }
     }
 }

@@ -6,7 +6,7 @@ public class MenuScript : NetworkBehaviour
     [SerializeField] private GameObject mainMenuPanel;
     [SerializeField] private GameObject hostPanel;
     [SerializeField] private GameObject joinPanel; 
-    [SerializeField] private SpaceShipScript shipPrefab;
+    [SerializeField] private GameObject shipPrefab;
 
     public void Host()
     {
@@ -26,9 +26,10 @@ public class MenuScript : NetworkBehaviour
         var ids = NetworkManager.ConnectedClientsIds;
         for (int i = 0; i < ids.Count; i++)
         {
-            SpaceShipScript ship = Instantiate(shipPrefab);
-            ship.pendingAngle = 360f * i / ids.Count; // 2 players = opposite sides, 4 = every 90°
-            ship.NetworkObject.SpawnWithOwnership(ids[i]);
+            GameObject ship = Instantiate(shipPrefab, Vector3.zero, Quaternion.identity);
+            SpaceShipScript shipScript = ship.GetComponentInChildren<SpaceShipScript>();
+            shipScript.pendingAngle = 360f * i / ids.Count; // 2 players = opposite sides, 4 = every 90°
+            shipScript.NetworkObject.SpawnWithOwnership(ids[i]);
 
             var playerObj = NetworkManager.SpawnManager.GetPlayerNetworkObject(ids[i]);
             if (playerObj == null)
@@ -37,7 +38,7 @@ public class MenuScript : NetworkBehaviour
                 continue;
             }
 
-            var movement = playerObj.GetComponentInChildren<PlayerMovementScript>();
+            PlayerMovementScript movement = playerObj.GetComponentInChildren<PlayerMovementScript>();
             if (movement == null)
             {
                 Debug.LogError($"{playerObj.name} has no PlayerMovementScript");

@@ -19,6 +19,8 @@ public class NetworkRelayScript : MonoBehaviour
         set;
     }
 
+    private string newJoinCode;
+
     //An asynchronous function works similarly to an ienumerator
     async void Start()
     {
@@ -51,6 +53,7 @@ public class NetworkRelayScript : MonoBehaviour
                 allocation.AllocationId);
 
             Debug.Log(joinCode);
+            newJoinCode = joinCode;
             joinCodeText.text = "Lobby Code: " + joinCode;
 
             //Set the details so we can connect
@@ -69,6 +72,17 @@ public class NetworkRelayScript : MonoBehaviour
         {
             Debug.Log(e);
         }
+    }
+
+    public void CopyJoinCode()
+    {
+        if (newJoinCode == null || newJoinCode == "")
+        {
+            Debug.Log("No code to copy");
+            return;
+        }
+
+        GUIUtility.systemCopyBuffer = newJoinCode;
     }
 
     //Just so we can call this function with the join button
