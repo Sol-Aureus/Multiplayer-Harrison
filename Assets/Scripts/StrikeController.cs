@@ -169,8 +169,11 @@ public class StrikeController : NetworkBehaviour
 
     private void OnPlayerHit(NetworkObject player)
     {
-        // Elimination goes here (server only)
-        Debug.Log($"Player {player.OwnerClientId} was hit by {OwnerClientId}");
+        var movement = player.GetComponentInChildren<PlayerMovementScript>();
+        if (movement == null || !movement.isAlive.Value) return;
+
+        movement.Eliminate();
+        FindObjectsByType<MenuScript>()[0].CheckForWinner();
     }
 
     // ---- Owner stream + visuals ----

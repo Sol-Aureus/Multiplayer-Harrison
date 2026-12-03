@@ -13,7 +13,47 @@ public class MenuScript : NetworkBehaviour
     [SerializeField] private GameObject nameHolder;
     [SerializeField] private GameObject namePrefab;
 
-    private string lobbyCode;
+    [SerializeField] private GameObject endPanel;
+    [SerializeField] private TextMeshProUGUI winnerText;
+
+    private bool gameOver; // server only
+
+    public void CheckForWinner()
+    {
+        if (!IsServer || gameOver) return;
+
+        PlayerMovementScript survivor = null;
+        int alive = 0;
+            foreach (var p in FindObjectsByType<PlayerMovementScript>())
+        {
+            if (!p.isAlive.Value) continue;
+            alive++;
+            survivor = p;
+        }
+
+        if (alive > 1) return;
+        gameOver = true;
+
+        string winner = ""; // empty means a draw
+        if (survivor != null)
+            foreach (var h in NetworkPlayerHandler.All)
+                if (h.OwnerClientId == survivor.OwnerClientId)
+                    winner = h.playerName.Value.ToString();
+
+        ShowEndRpc(winner);
+    }
+
+    [Rpc(SendTo.Everyone)]
+    private void ShowEndRpc(string winner)
+    {
+        winnerText.text = string.IsNullOrEmpty(winner) ? "Draw!" : $"{winner} wins!";
+        endPanel.SetActive(true);
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        foreach (var p in FindObjectsByType<PlayerMovementScript>())
+            if (p.IsOwner) p.SetCanPlay(false); // freeze the winner behind the panel
+    }
 
     public void Host()
     {

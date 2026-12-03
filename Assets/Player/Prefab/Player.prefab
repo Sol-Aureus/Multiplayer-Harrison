@@ -26,12 +26,12 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 215254265557325458}
-  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 3546714153094913740}
+  m_Father: {fileID: 285216304404148562}
   m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
@@ -644,7 +644,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 285216304404148562}
-  - {fileID: 964445285558609856}
   m_Father: {fileID: 8751162851362152889}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!136 &5835838608717698425
@@ -809,13 +808,19 @@ MonoBehaviour:
   walkSpeed: 48
   gravity: 48
   jumpVelocity: 48
-  aimRange: 500
+  aimRange: 2000
   cameraTransform: {fileID: 3422975718071655347}
   playerInput: {fileID: 5075488435429789566}
   playerReticle: {fileID: 562285040247036412}
   groundMask:
     serializedVersion: 2
     m_Bits: 64
+  mesh: {fileID: 6759980448372563514}
+  isAlive:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 1
 --- !u!114 &9068288148145592994
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -892,7 +897,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 964445285558609856}
   m_Father: {fileID: 3546714153094913740}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &7139388239793214801

@@ -15,6 +15,10 @@ public class PlayerMovementScript : NetworkBehaviour
     [SerializeField] private PlayerInput playerInput;
     [SerializeField] private Transform playerReticle; // client-side decal
     [SerializeField] private LayerMask groundMask;
+    [SerializeField] private GameObject mesh;
+
+    public NetworkVariable<bool> isAlive = new(
+    true, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
     private CharacterController characterController;
     private Vector2 movementInput;
@@ -38,18 +42,23 @@ public class PlayerMovementScript : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
-        // Only the owner simulates; everyone else just follows NetworkTransform
         characterController.enabled = IsOwner;
         playerInput.enabled = IsOwner;
-        enabled = IsOwner; // stops Update() on remote copies
-
-        // In OnNetworkSpawn:
+        enabled = IsOwner;
         playerReticle.gameObject.SetActive(IsOwner);
+
+        isAlive.OnValueChanged += OnAliveChanged;
+        ApplyAlive(isAlive.Value);
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        isAlive.OnValueChanged -= OnAliveChanged;
     }
 
     private static readonly Vector3[] spawnCenters =
 {
-    new(0f, 50f, 50f), new(0f, 50f, -50f), new(50f, 50f, 0f), new(-50f, 50f, 0f)
+    new(0f, 200f, 200f), new(0f, 200f, -200f), new(200f, 200f, 0f), new(-200f, 200f, 0f)
 };
 
     [Rpc(SendTo.Owner)]
@@ -66,6 +75,31 @@ public class PlayerMovementScript : NetworkBehaviour
         verticalVelocity = 0f;
         canPlay = true;
     }
+
+    private void OnAliveChanged(bool previous, bool now) => ApplyAlive(now);
+
+    // Runs on every machine
+    private void ApplyAlive(bool alive)
+    {
+        mesh.SetActive(alive);
+        if (alive || !IsOwner) return;
+
+        // Owner only: this machine has authority over the transform
+        canPlay = false;
+        characterController.enabled = false;
+        Vector3 pos = new Vector3(0f, 200f, 0f);
+        transform.position = pos;
+        GetComponent<NetworkTransform>().Teleport(pos, transform.rotation, transform.localScale);
+    }
+
+    // Server only
+    public void Eliminate()
+    {
+        if (!IsServer || !isAlive.Value) return;
+        isAlive.Value = false;
+    }
+
+    public void SetCanPlay(bool value) => canPlay = value;
 
     private void Update()
     {
