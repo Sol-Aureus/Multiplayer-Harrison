@@ -54,7 +54,7 @@ public class NetworkRelayScript : MonoBehaviour
 
             Debug.Log(joinCode);
             newJoinCode = joinCode;
-            joinCodeText.text = "Lobby Code: " + joinCode;
+            ShowLobbyCode();
 
             //Set the details so we can connect
             NetworkManager.Singleton.GetComponent<UnityTransport>().SetHostRelayData(
@@ -72,6 +72,26 @@ public class NetworkRelayScript : MonoBehaviour
         {
             Debug.Log(e);
         }
+    }
+
+    public void ShowLobbyCode()
+    {
+        if (newJoinCode == null || newJoinCode == "")
+        {
+            Debug.Log("No code to show");
+            return;
+        }
+        joinCodeText.text = "Lobby Code: " + newJoinCode;
+    }
+
+    public string GetLobbyCode()
+    {
+        if (newJoinCode == null || newJoinCode == "")
+        {
+            Debug.Log("No code to show");
+            return "";
+        }
+        return newJoinCode;
     }
 
     public void CopyJoinCode()
@@ -101,6 +121,9 @@ public class NetworkRelayScript : MonoBehaviour
             //Join the allocation in the relay service with this code
             JoinAllocation allocation =
                 await RelayService.Instance.JoinAllocationAsync(joinCode);
+
+            newJoinCode = joinCode.ToUpper();
+            ShowLobbyCode();
 
             NetworkManager.Singleton.GetComponent<UnityTransport>().SetClientRelayData(
                 allocation.RelayServer.IpV4,

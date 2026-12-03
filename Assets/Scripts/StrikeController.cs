@@ -16,6 +16,7 @@ public class StrikeController : NetworkBehaviour
     [SerializeField] private GameObject chargeParticles;
     [SerializeField] private GameObject beams;
     [SerializeField] private GameObject impactParticles;
+    [SerializeField] private Transform returnPoint;
 
     [Header("Timing")]
     [SerializeField] private float chargeTime = 1f;
@@ -54,6 +55,9 @@ public class StrikeController : NetworkBehaviour
         if (IsOwner) Local = this;
         state.OnValueChanged += OnStateChanged;
         snapPending = true;
+        state.Value = StrikeState.Cooldown;
+        double now = NetworkManager.ServerTime.Time;
+        cooldownEnd = now + cooldownTime * 2;
         ApplyState(state.Value); // covers late joiners
     }
 
@@ -173,6 +177,12 @@ public class StrikeController : NetworkBehaviour
     private void Update()
     {
         if (!IsSpawned || state.Value == StrikeState.Idle) return;
+
+        if (state.Value == StrikeState.Cooldown)
+        {
+            target.position = Vector3.Lerp(target.position, returnPoint.position, 1 - Mathf.Exp(-cooldownTime * Time.deltaTime));
+            return;
+        }
 
         if (IsOwner && hasAim && Time.time >= nextSend)
         {
