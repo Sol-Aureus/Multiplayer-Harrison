@@ -16,6 +16,7 @@ public class PlayerMovementScript : NetworkBehaviour
     [SerializeField] private Transform playerReticle; // client-side decal
     [SerializeField] private LayerMask groundMask;
     [SerializeField] private GameObject mesh;
+    [SerializeField] private Material[] playerColors;
 
     public NetworkVariable<bool> isAlive = new(
     true, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
@@ -35,10 +36,8 @@ public class PlayerMovementScript : NetworkBehaviour
 
     private bool canPlay = false;
 
-    private void Awake()
-    {
-        characterController = GetComponent<CharacterController>();
-    }
+    public NetworkVariable<int> colorSlot = new(
+    -1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
     public override void OnNetworkSpawn()
     {
@@ -48,12 +47,42 @@ public class PlayerMovementScript : NetworkBehaviour
         playerReticle.gameObject.SetActive(IsOwner);
 
         isAlive.OnValueChanged += OnAliveChanged;
+        colorSlot.OnValueChanged += OnColorChanged;
         ApplyAlive(isAlive.Value);
+        ApplyColor(colorSlot.Value);
     }
 
     public override void OnNetworkDespawn()
     {
         isAlive.OnValueChanged -= OnAliveChanged;
+        colorSlot.OnValueChanged -= OnColorChanged;
+    }
+
+    private void OnColorChanged(int previous, int next) => ApplyColor(next);
+
+    private void ApplyColor(int slot)
+    {
+        if (slot < 0) return; // not assigned yet
+
+        if (playerColors.Length == 0)
+        {
+            Debug.LogWarning("playerColors is empty on the player prefab");
+            return;
+        }
+
+        Renderer r = mesh.GetComponent<Renderer>();
+        if (r == null)
+        {
+            Debug.LogWarning("mesh has no Renderer on its own object");
+            return;
+        }
+
+        r.material = playerColors[slot % playerColors.Length];
+    }
+
+    private void Awake()
+    {
+        characterController = GetComponent<CharacterController>();
     }
 
     private static readonly Vector3[] spawnCenters =

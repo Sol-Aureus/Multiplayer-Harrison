@@ -1,6 +1,7 @@
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class MenuScript : NetworkBehaviour
 {
@@ -76,7 +77,9 @@ public class MenuScript : NetworkBehaviour
         {
             GameObject ship = Instantiate(shipPrefab, Vector3.zero, Quaternion.identity);
             SpaceShipScript shipScript = ship.GetComponentInChildren<SpaceShipScript>();
-            shipScript.pendingAngle = 360f * i / ids.Count; // 2 players = opposite sides, 4 = every 90°
+
+            shipScript.pendingColor = i; // replaces the foreach over colorableRenderers
+            shipScript.pendingAngle = 360f * i / ids.Count;
             shipScript.NetworkObject.SpawnWithOwnership(ids[i]);
 
             var playerObj = NetworkManager.SpawnManager.GetPlayerNetworkObject(ids[i]);
@@ -93,6 +96,7 @@ public class MenuScript : NetworkBehaviour
                 continue;
             }
 
+            movement.colorSlot.Value = i;
             movement.SpawnAtSlotRpc(i);
         }
 
@@ -127,6 +131,17 @@ public class MenuScript : NetworkBehaviour
 
         // Show the lobby once there's at least one player in it
         if (NetworkPlayerHandler.All.Count > 0) ShowLobby();
+
+        if (NetworkPlayerHandler.All.Count > 1)
+        {
+            startButton.GetComponent<Button>().interactable = true;
+            startButton.GetComponent<Image>().color = Color.white;
+        }
+        else
+        {
+            startButton.GetComponent<Button>().interactable = false;
+            startButton.GetComponent<Image>().color = Color.darkGray;
+        }
     }
 
     private void ShowLobby()

@@ -623,6 +623,11 @@ MonoBehaviour:
   namePrefab: {fileID: 6557433865561386838, guid: f6231745324f87845a339ae371882812, type: 3}
   endPanel: {fileID: 782886380}
   winnerText: {fileID: 889204567}
+  playerColors:
+  - {fileID: 2100000, guid: 4e8c08d33fb6ed142b536f76531f1315, type: 2}
+  - {fileID: 2100000, guid: bd0109bdd986a65458fcd324f13e8f8d, type: 2}
+  - {fileID: 2100000, guid: 217507a22a36ac748bb9ec954d9de06e, type: 2}
+  - {fileID: 2100000, guid: e8dc5105c817f9143a0e846014232b72, type: 2}
 --- !u!4 &349160713
 Transform:
   m_ObjectHideFlags: 0
@@ -4207,7 +4212,7 @@ Terrain:
   m_StaticShadowCaster: 0
   m_IgnoreQualitySettings: 0
   m_ReflectionProbeUsage: 1
-  m_MaterialTemplate: {fileID: 2100000, guid: 594ea882c5a793440b60ff72d896021e, type: 2}
+  m_MaterialTemplate: {fileID: 2100000, guid: 3ed90e7b95c182c41b8c2420e42e776b, type: 2}
   m_BakeLightProbesForTrees: 1
   m_PreserveTreePrototypeLayers: 0
   m_DeringLightProbesForTrees: 1

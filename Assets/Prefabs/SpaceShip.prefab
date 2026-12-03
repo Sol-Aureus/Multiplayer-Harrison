@@ -12509,6 +12509,18 @@ MonoBehaviour:
   orbitRadius: 600
   orbitHeight: 400
   shipModel: {fileID: 6991472150457424557}
+  colorableRenderers:
+  - {fileID: 4718932875475162717}
+  - {fileID: 1688492474251743661}
+  - {fileID: 5560930250410298498}
+  - {fileID: 55005864890142227}
+  - {fileID: 7479537147405785524}
+  playerColors:
+  - {fileID: 2100000, guid: 4e8c08d33fb6ed142b536f76531f1315, type: 2}
+  - {fileID: 2100000, guid: bd0109bdd986a65458fcd324f13e8f8d, type: 2}
+  - {fileID: 2100000, guid: 217507a22a36ac748bb9ec954d9de06e, type: 2}
+  - {fileID: 2100000, guid: e8dc5105c817f9143a0e846014232b72, type: 2}
+  pendingColor: 0
   pendingAngle: 0
 --- !u!114 &7803859415536084428
 MonoBehaviour:
